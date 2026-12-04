@@ -1,0 +1,24 @@
+{
+  "name": "ginger-cafe-kitchen",
+  "version": "1.0.0",
+  "description": "Ginger Cafe • Kitchen - Premium Full MERN Stack Restaurant Web Application",
+  "scripts": {
+    "dev": "node -e \"const { spawn } = require('child_process'); spawn('npm', ['run', 'dev'], { cwd: 'backend', stdio: 'inherit', shell: true }); spawn('npm', ['run', 'dev'], { cwd: 'frontend', stdio: 'inherit', shell: true });\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npm run seed",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && npm start"
+  },
+  "keywords": [
+    "restaurant",
+    "mern-stack",
+    "ginger-cafe",
+    "react",
+    "node",
+    "express",
+    "mongodb"
+  ],
+  "author": "Ginger Cafe • Kitchen Team",
+  "license": "ISC"
+}

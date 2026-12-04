@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <circle cx="50" cy="50" r="46" stroke="#D9A92E" stroke-width="2" stroke-dasharray="4 2" opacity="0.8"/>
+  <circle cx="50" cy="50" r="42" stroke="#55401C" stroke-width="1.5"/>
+  <!-- Cloche Base / Serving Dish -->
+  <path d="M26 65 H74 C75.1 65 76 65.9 76 67 C76 68.1 75.1 69 74 69 H26 C24.9 69 24 68.1 24 67 C24 65.9 24.9 65 26 65 Z" fill="#D9A92E"/>
+  <rect x="22" y="70" width="56" height="2.5" rx="1" fill="#F5D36D"/>
+  <!-- Cloche Dome -->
+  <path d="M28 63 C28 47 37 36 50 36 C63 36 72 47 72 63 Z" fill="url(#goldGrad)" stroke="#F5D36D" stroke-width="1.5"/>
+  <circle cx="50" cy="33" r="3.5" fill="#F5D36D"/>
+  <!-- Steaming Swirls in White and Gold -->
+  <path d="M42 28 C40 24 43 21 41 17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+  <path d="M50 29 C48 23 52 19 50 14" stroke="#F5D36D" stroke-width="2" stroke-linecap="round"/>
+  <path d="M58 28 C60 24 57 21 59 17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+  <defs>
+    <linearGradient id="goldGrad" x1="28" y1="36" x2="72" y2="63" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5D36D" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#D9A92E"/>
+      <stop offset="1" stop-color="#9E7616"/>
+    </linearGradient>
+  </defs>
+</svg>
