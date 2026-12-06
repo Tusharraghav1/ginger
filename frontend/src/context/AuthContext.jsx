@@ -49,8 +49,20 @@ export const AuthProvider = ({ children }) => {
     setAdmin(null);
   };
 
+  const updateAdminSession = (newToken, updatedAdmin) => {
+    if (newToken) {
+      localStorage.setItem('ginger_token', newToken);
+      setToken(newToken);
+    }
+    if (updatedAdmin) {
+      setAdmin(updatedAdmin);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ admin, token, loading, isAuthenticated: !!admin, login, logout }}>
+    <AuthContext.Provider
+      value={{ admin, token, loading, isAuthenticated: !!admin, login, logout, updateAdminSession }}
+    >
       {children}
     </AuthContext.Provider>
   );

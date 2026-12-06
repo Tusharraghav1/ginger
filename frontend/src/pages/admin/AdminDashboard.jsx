@@ -24,7 +24,11 @@ import {
   Star,
   Users,
   AlertCircle,
-  Upload
+  Upload,
+  Settings,
+  Mail,
+  Lock,
+  User
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -36,13 +40,14 @@ import {
   contactApi,
   offerApi,
   aboutApi,
-  uploadApi
+  uploadApi,
+  authApi
 } from '../../services/api';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
 
 const AdminDashboard = () => {
-  const { admin, logout } = useAuth();
+  const { admin, logout, updateAdminSession } = useAuth();
   const navigate = useNavigate();
 
   // Active module tab
@@ -75,7 +80,7 @@ const AdminDashboard = () => {
     category: 'Starters',
     price: 350,
     discountPrice: 0,
-    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800',
+    image: '',
     isVeg: true,
     isBestseller: false,
     isFeatured: false,
@@ -95,7 +100,7 @@ const AdminDashboard = () => {
   const [galleryFormData, setGalleryFormData] = useState({
     title: '',
     category: 'Restaurant Interior',
-    imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200',
+    imageUrl: '',
     caption: '',
     isFeatured: true
   });
@@ -109,6 +114,26 @@ const AdminDashboard = () => {
     description: '',
     validUntil: '2027-12-31'
   });
+
+  // Admin Settings Form
+  const [settingsForm, setSettingsForm] = useState({
+    name: admin?.name || '',
+    email: admin?.email || '',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    if (admin) {
+      setSettingsForm((prev) => ({
+        ...prev,
+        name: admin.name || '',
+        email: admin.email || ''
+      }));
+    }
+  }, [admin]);
 
   const showToast = (msg) => {
     setNotification(msg);
@@ -191,6 +216,10 @@ const AdminDashboard = () => {
   // ---------------- MENU ACTIONS ----------------
   const handleSaveMenuItem = async (e) => {
     e.preventDefault();
+    if (!menuFormData.image) {
+      showToast('Please choose a food image first');
+      return;
+    }
     try {
       const payload = {
         ...menuFormData,
@@ -299,10 +328,21 @@ const AdminDashboard = () => {
   // ---------------- GALLERY ACTIONS ----------------
   const handleAddGalleryImage = async (e) => {
     e.preventDefault();
+    if (!galleryFormData.imageUrl) {
+      showToast('Please choose an image first');
+      return;
+    }
     try {
       const res = await galleryApi.create(galleryFormData);
       if (res.data) {
         setGalleryImages((prev) => [res.data, ...prev]);
+        setGalleryFormData({
+          title: '',
+          category: 'Restaurant Interior',
+          imageUrl: '',
+          caption: '',
+          isFeatured: true
+        });
         setShowAddGalleryModal(false);
         showToast('Gallery image added!');
       }
@@ -383,13 +423,55 @@ const AdminDashboard = () => {
     }
   };
 
+  // ---------------- ADMIN SETTINGS ACTIONS ----------------
+  const handleUpdateAdminSettings = async (e) => {
+    e.preventDefault();
+    if (settingsForm.newPassword && settingsForm.newPassword !== settingsForm.confirmPassword) {
+      showToast('New password and confirm password do not match');
+      return;
+    }
+
+    setSavingSettings(true);
+    try {
+      const payload = {
+        name: settingsForm.name,
+        email: settingsForm.email
+      };
+      if (settingsForm.currentPassword) {
+        payload.currentPassword = settingsForm.currentPassword;
+      }
+      if (settingsForm.newPassword) {
+        payload.newPassword = settingsForm.newPassword;
+      }
+
+      const res = await authApi.updateDetails(payload);
+      if (res.success && res.admin) {
+        updateAdminSession(res.token, res.admin);
+        setSettingsForm((prev) => ({
+          ...prev,
+          name: res.admin.name,
+          email: res.admin.email,
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: ''
+        }));
+        showToast('Admin email / password updated successfully!');
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to update admin settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'menu', label: 'Menu Management', icon: Utensils, count: menuItems.length },
     { id: 'categories', label: 'Categories', icon: FolderTree, count: categories.length },
     { id: 'reservations', label: 'Reservations', icon: Calendar, count: reservations.filter(r => r.status === 'Pending').length },
     { id: 'gallery', label: 'Gallery', icon: ImageIcon, count: galleryImages.length },
-    { id: 'enquiries', label: 'Enquiries', icon: MessageSquare, count: contacts.filter(c => c.status === 'new').length }
+    { id: 'enquiries', label: 'Enquiries', icon: MessageSquare, count: contacts.filter(c => c.status === 'new').length },
+    { id: 'settings', label: 'Admin Settings', icon: Settings }
   ];
 
   return (
@@ -518,7 +600,7 @@ const AdminDashboard = () => {
                     category: categories[0]?.name || 'Starters',
                     price: 350,
                     discountPrice: 0,
-                    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800',
+                    image: '',
                     isVeg: true,
                     isBestseller: false,
                     isFeatured: false,
@@ -1122,6 +1204,108 @@ const AdminDashboard = () => {
           </div>
         )}
 
+        {/* ================= TAB 7: ADMIN SETTINGS ================= */}
+        {activeTab === 'settings' && (
+          <div className="max-w-xl bg-[#15110C] rounded-2xl border border-[#55401C] p-6 sm:p-8">
+            <div className="mb-6">
+              <h3 className="font-serif text-xl font-bold text-white flex items-center gap-2">
+                <Settings className="w-5 h-5 text-[#D9A92E]" />
+                <span>Admin Account Settings</span>
+              </h3>
+              <p className="text-xs text-[#C7C0B4] mt-1">
+                Apna admin email ID ya password update karne ke liye current password enter karein.
+              </p>
+            </div>
+
+            <form onSubmit={handleUpdateAdminSettings} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Admin Name</label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.name}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
+                    className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Admin Email ID *</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
+                  <input
+                    type="email"
+                    required
+                    value={settingsForm.email}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, email: e.target.value })}
+                    placeholder="Enter new email address"
+                    className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#55401C]/60">
+                <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">
+                  Current Password * <span className="text-[10px] text-[#8F877C]">(Required to change email or password)</span>
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
+                  <input
+                    type="password"
+                    value={settingsForm.currentPassword}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, currentPassword: e.target.value })}
+                    placeholder="Enter current password"
+                    className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">
+                    New Password <span className="text-[10px] text-[#8F877C]">(Optional)</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
+                    <input
+                      type="password"
+                      minLength={6}
+                      value={settingsForm.newPassword}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, newPassword: e.target.value })}
+                      placeholder="Min 6 characters"
+                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Confirm New Password</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
+                    <input
+                      type="password"
+                      minLength={6}
+                      value={settingsForm.confirmPassword}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, confirmPassword: e.target.value })}
+                      placeholder="Re-enter new password"
+                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end">
+                <Button type="submit" variant="primary" size="sm" loading={savingSettings}>
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
+
       </main>
 
       {/* ================= MODAL: ADD / EDIT MENU ITEM ================= */}
@@ -1172,18 +1356,41 @@ const AdminDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#C7C0B4] mb-1">Food Image (Upload or Paste URL) *</label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={menuFormData.image}
-                    onChange={(e) => setMenuFormData({ ...menuFormData, image: e.target.value })}
-                    className="flex-1 bg-[#1C160F] border border-[#55401C] rounded-xl py-2 px-3 text-xs text-white"
-                  />
-                  <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#221B13] border border-[#D9A92E]/50 text-[#F5D36D] text-xs cursor-pointer hover:bg-[#D9A92E]/15 transition-colors flex-shrink-0">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingImage ? 'Uploading...' : 'Upload'}</span>
+                <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Food Image *</label>
+                {menuFormData.image ? (
+                  <div className="relative rounded-xl overflow-hidden border border-[#55401C] bg-[#1C160F]">
+                    <img
+                      src={menuFormData.image}
+                      alt="Selected food preview"
+                      className="w-full h-36 object-cover"
+                    />
+                    <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/80 border border-[#D9A92E]/60 text-[#F5D36D] text-xs font-medium cursor-pointer hover:bg-black transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? 'Uploading...' : 'Change Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingImage}
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e.target.files?.[0], 'menu')}
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center gap-2 py-5 px-4 rounded-xl bg-[#1C160F] border border-dashed border-[#D9A92E]/50 text-[#F5D36D] cursor-pointer hover:bg-[#D9A92E]/10 transition-colors">
+                    <div className="w-10 h-10 rounded-full bg-[#221B13] border border-[#D9A92E]/30 flex items-center justify-center">
+                      {uploadingImage ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-4 h-4" />
+                      )}
+                    </div>
+                    <span className="text-xs font-medium">
+                      {uploadingImage ? 'Uploading photo...' : 'Choose Photo from Device / Gallery'}
+                    </span>
+                    <span className="text-[11px] text-[#9A9285]">
+                      JPG, PNG, WEBP (Max 5MB)
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1192,7 +1399,7 @@ const AdminDashboard = () => {
                       onChange={(e) => handleFileUpload(e.target.files?.[0], 'menu')}
                     />
                   </label>
-                </div>
+                )}
               </div>
 
               <div>
@@ -1247,8 +1454,8 @@ const AdminDashboard = () => {
                 >
                   Cancel
                 </button>
-                <Button type="submit" variant="primary" size="sm">
-                  {editingMenuItem ? 'Update Item' : 'Create Item'}
+                <Button type="submit" variant="primary" size="sm" disabled={uploadingImage}>
+                  {uploadingImage ? 'Uploading...' : editingMenuItem ? 'Update Item' : 'Create Item'}
                 </Button>
               </div>
             </form>
@@ -1293,18 +1500,41 @@ const AdminDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#C7C0B4] mb-1">Image (Upload or Paste URL) *</label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={galleryFormData.imageUrl}
-                    onChange={(e) => setGalleryFormData({ ...galleryFormData, imageUrl: e.target.value })}
-                    className="flex-1 bg-[#1C160F] border border-[#55401C] rounded-xl py-2 px-3 text-xs text-white"
-                  />
-                  <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#221B13] border border-[#D9A92E]/50 text-[#F5D36D] text-xs cursor-pointer hover:bg-[#D9A92E]/15 transition-colors flex-shrink-0">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingImage ? 'Uploading...' : 'Upload'}</span>
+                <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Photo *</label>
+                {galleryFormData.imageUrl ? (
+                  <div className="relative rounded-xl overflow-hidden border border-[#55401C] bg-[#1C160F]">
+                    <img
+                      src={galleryFormData.imageUrl}
+                      alt="Selected preview"
+                      className="w-full h-40 object-cover"
+                    />
+                    <label className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/80 border border-[#D9A92E]/60 text-[#F5D36D] text-xs font-medium cursor-pointer hover:bg-black transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? 'Uploading...' : 'Change Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingImage}
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e.target.files?.[0], 'gallery')}
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-xl bg-[#1C160F] border border-dashed border-[#D9A92E]/50 text-[#F5D36D] cursor-pointer hover:bg-[#D9A92E]/10 transition-colors">
+                    <div className="w-10 h-10 rounded-full bg-[#221B13] border border-[#D9A92E]/30 flex items-center justify-center">
+                      {uploadingImage ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-4 h-4" />
+                      )}
+                    </div>
+                    <span className="text-xs font-medium">
+                      {uploadingImage ? 'Uploading photo...' : 'Choose Photo from Device / Gallery'}
+                    </span>
+                    <span className="text-[11px] text-[#9A9285]">
+                      JPG, PNG, WEBP (Max 5MB)
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1313,7 +1543,7 @@ const AdminDashboard = () => {
                       onChange={(e) => handleFileUpload(e.target.files?.[0], 'gallery')}
                     />
                   </label>
-                </div>
+                )}
               </div>
 
               <div>
@@ -1334,8 +1564,8 @@ const AdminDashboard = () => {
                 >
                   Cancel
                 </button>
-                <Button type="submit" variant="primary" size="sm">
-                  Upload Photo
+                <Button type="submit" variant="primary" size="sm" disabled={uploadingImage}>
+                  {uploadingImage ? 'Uploading...' : 'Upload Photo'}
                 </Button>
               </div>
             </form>

@@ -83,26 +83,73 @@ exports.getMe = async (req, res) => {
   });
 };
 
-// @desc    Update Admin Details
+// @desc    Update Admin Details (Email, Name, Password)
 // @route   PUT /api/auth/update-details
 // @access  Private
 exports.updateDetails = async (req, res, next) => {
   try {
-    const fieldsToUpdate = {
-      name: req.body.name,
-      email: req.body.email,
-      avatar: req.body.avatar
-    };
+    const { name, email, avatar, currentPassword, newPassword } = req.body;
 
-    const admin = await Admin.findByIdAndUpdate(req.admin.id, fieldsToUpdate, {
-      new: true,
-      runValidators: true
-    });
+    const admin = await Admin.findById(req.admin.id).select('+password');
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin account not found'
+      });
+    }
 
-    res.status(200).json({
-      success: true,
-      admin
-    });
+    const isChangingEmail = email && email.toLowerCase().trim() !== admin.email;
+    const isChangingPassword = Boolean(newPassword && newPassword.trim().length > 0);
+
+    if (isChangingEmail || isChangingPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter your current password to update email or password'
+        });
+      }
+
+      const isMatch = await admin.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Current password is incorrect'
+        });
+      }
+    }
+
+    if (name && name.trim()) {
+      admin.name = name.trim();
+    }
+
+    if (avatar !== undefined) {
+      admin.avatar = avatar;
+    }
+
+    if (isChangingEmail) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const existing = await Admin.findOne({ email: normalizedEmail, _id: { $ne: admin._id } });
+      if (existing) {
+        return res.status(400).json({
+          success: false,
+          message: 'An account with this email already exists'
+        });
+      }
+      admin.email = normalizedEmail;
+    }
+
+    if (isChangingPassword) {
+      if (newPassword.trim().length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'New password must be at least 6 characters'
+        });
+      }
+      admin.password = newPassword.trim();
+    }
+
+    await admin.save();
+    sendTokenResponse(admin, 200, res);
   } catch (err) {
     next(err);
   }

@@ -9,8 +9,8 @@ const AdminLogin = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('admin@gingercafe.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -52,17 +52,6 @@ const AdminLogin = () => {
           <p className="text-xs text-[#C7C0B4] font-light mt-1">
             Access restaurant menu, bookings, and operations
           </p>
-        </div>
-
-        {/* Demo Credentials Box */}
-        <div className="mb-6 p-3.5 bg-[#1C160F] border border-[#D9A92E]/30 rounded-xl text-xs space-y-1">
-          <span className="text-[#F5D36D] font-semibold block">Demo Admin Credentials:</span>
-          <div className="flex justify-between text-[#C7C0B4]">
-            <span>Email:</span> <strong className="text-white font-mono">admin@gingercafe.com</strong>
-          </div>
-          <div className="flex justify-between text-[#C7C0B4]">
-            <span>Password:</span> <strong className="text-white font-mono">admin123</strong>
-          </div>
         </div>
 
         {error && (
