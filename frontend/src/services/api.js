@@ -1,7 +1,21 @@
 import axios from 'axios';
 
+const rawBaseUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const BACKEND_URL = rawBaseUrl.replace(/\/api$/, '');
+const API_BASE_URL = rawBaseUrl
+  ? (rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`)
+  : '/api';
+
+export const resolveImageUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('/uploads') && BACKEND_URL) {
+    return `${BACKEND_URL}${url}`;
+  }
+  return url;
+};
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json'
