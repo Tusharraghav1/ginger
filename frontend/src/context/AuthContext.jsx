@@ -5,7 +5,11 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [admin, setAdmin] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('ginger_token') || null);
+  const [token, setToken] = useState(() => {
+    // Clear any legacy persistent token so login is required in new tabs/sessions
+    localStorage.removeItem('ginger_token');
+    return sessionStorage.getItem('ginger_token') || null;
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,7 +36,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authApi.login({ email, password });
       if (res.success && res.token) {
-        localStorage.setItem('ginger_token', res.token);
+        sessionStorage.setItem('ginger_token', res.token);
         setToken(res.token);
         setAdmin(res.admin);
         return { success: true };
@@ -45,13 +49,14 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('ginger_token');
+    sessionStorage.removeItem('ginger_token');
     setToken(null);
     setAdmin(null);
   };
 
   const updateAdminSession = (newToken, updatedAdmin) => {
     if (newToken) {
-      localStorage.setItem('ginger_token', newToken);
+      sessionStorage.setItem('ginger_token', newToken);
       setToken(newToken);
     }
     if (updatedAdmin) {
@@ -61,7 +66,15 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ admin, token, loading, isAuthenticated: !!admin, login, logout, updateAdminSession }}
+      value={{
+        admin,
+        token,
+        loading,
+        isAuthenticated: Boolean(admin && token),
+        login,
+        logout,
+        updateAdminSession
+      }}
     >
       {children}
     </AuthContext.Provider>
