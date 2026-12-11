@@ -37,7 +37,7 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    const admin = await Admin.findOne({ email: email.toLowerCase() }).select('+password');
+    const admin = await Admin.findOne({ email: email.toLowerCase().trim() }).select('+password');
 
     if (!admin) {
       return res.status(401).json({

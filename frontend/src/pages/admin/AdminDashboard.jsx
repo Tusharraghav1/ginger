@@ -28,7 +28,8 @@ import {
   Settings,
   Mail,
   Lock,
-  User
+  User,
+  EyeOff
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -124,6 +125,10 @@ const AdminDashboard = () => {
     confirmPassword: ''
   });
   const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsStatus, setSettingsStatus] = useState({ type: '', message: '' });
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (admin) {
@@ -426,8 +431,23 @@ const AdminDashboard = () => {
   // ---------------- ADMIN SETTINGS ACTIONS ----------------
   const handleUpdateAdminSettings = async (e) => {
     e.preventDefault();
+    setSettingsStatus({ type: '', message: '' });
+
+    const isChangingEmail =
+      settingsForm.email.toLowerCase().trim() !== (admin?.email || '').toLowerCase().trim();
+    const isChangingPassword = Boolean(settingsForm.newPassword && settingsForm.newPassword.trim());
+
+    if ((isChangingEmail || isChangingPassword) && !settingsForm.currentPassword) {
+      const msg = 'Please enter your current password to change email or password.';
+      setSettingsStatus({ type: 'error', message: msg });
+      showToast(msg);
+      return;
+    }
+
     if (settingsForm.newPassword && settingsForm.newPassword !== settingsForm.confirmPassword) {
-      showToast('New password and confirm password do not match');
+      const msg = 'New password and confirm password do not match.';
+      setSettingsStatus({ type: 'error', message: msg });
+      showToast(msg);
       return;
     }
 
@@ -455,10 +475,14 @@ const AdminDashboard = () => {
           newPassword: '',
           confirmPassword: ''
         }));
+        const msg = 'Admin email / password updated successfully! Use your new credentials on next login.';
+        setSettingsStatus({ type: 'success', message: msg });
         showToast('Admin email / password updated successfully!');
       }
     } catch (err) {
-      showToast(err.message || 'Failed to update admin settings');
+      const msg = err.message || 'Failed to update admin settings';
+      setSettingsStatus({ type: 'error', message: msg });
+      showToast(msg);
     } finally {
       setSavingSettings(false);
     }
@@ -1218,6 +1242,23 @@ const AdminDashboard = () => {
             </div>
 
             <form onSubmit={handleUpdateAdminSettings} className="space-y-4">
+              {settingsStatus.message && (
+                <div
+                  className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+                    settingsStatus.type === 'success'
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                  }`}
+                >
+                  {settingsStatus.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  )}
+                  <span>{settingsStatus.message}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-medium text-[#C7C0B4] mb-1.5">Admin Name</label>
                 <div className="relative">
@@ -1254,12 +1295,21 @@ const AdminDashboard = () => {
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
                   <input
-                    type="password"
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     value={settingsForm.currentPassword}
                     onChange={(e) => setSettingsForm({ ...settingsForm, currentPassword: e.target.value })}
                     placeholder="Enter current password"
-                    className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                    className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-10 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                    className="absolute right-3 top-2 p-0.5 text-[#8F877C] hover:text-[#D9A92E] transition-colors"
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
@@ -1271,13 +1321,22 @@ const AdminDashboard = () => {
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
                     <input
-                      type="password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       minLength={6}
                       value={settingsForm.newPassword}
                       onChange={(e) => setSettingsForm({ ...settingsForm, newPassword: e.target.value })}
                       placeholder="Min 6 characters"
-                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-10 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                      className="absolute right-3 top-2 p-0.5 text-[#8F877C] hover:text-[#D9A92E] transition-colors"
+                    >
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -1286,13 +1345,22 @@ const AdminDashboard = () => {
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-2.5" />
                     <input
-                      type="password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       minLength={6}
                       value={settingsForm.confirmPassword}
                       onChange={(e) => setSettingsForm({ ...settingsForm, confirmPassword: e.target.value })}
                       placeholder="Re-enter new password"
-                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-3 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
+                      className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2 pl-10 pr-10 text-xs text-white focus:border-[#D9A92E] focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-3 top-2 p-0.5 text-[#8F877C] hover:text-[#D9A92E] transition-colors"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
               </div>
