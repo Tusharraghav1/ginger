@@ -28,6 +28,7 @@ const uploadRoutes = require('./routes/uploadRoutes');
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Performance and Security Middleware
 app.use(compression());

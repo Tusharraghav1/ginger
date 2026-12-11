@@ -1,6 +1,12 @@
 import axios from 'axios';
 
-const rawBaseUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const DEFAULT_PROD_BACKEND = 'https://ginger-neot.onrender.com';
+const rawBaseUrl = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? DEFAULT_PROD_BACKEND : '')
+)
+  .trim()
+  .replace(/\/+$/, '');
 export const BACKEND_URL = rawBaseUrl.replace(/\/api$/, '');
 const API_BASE_URL = rawBaseUrl
   ? (rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`)
@@ -16,7 +22,7 @@ export const resolveImageUrl = (url) => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
