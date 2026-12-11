@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Lock, Mail, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Shield, Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../../components/common/Logo';
 import Button from '../../components/common/Button';
@@ -11,6 +11,7 @@ const AdminLogin = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -86,13 +87,21 @@ const AdminLogin = () => {
             <div className="relative">
               <Lock className="w-4 h-4 text-[#8F877C] absolute left-3.5 top-3" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-[#8F877C] focus:border-[#D9A92E] focus:outline-none transition-colors"
+                className="w-full bg-[#1C160F] border border-[#55401C] rounded-xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-[#8F877C] focus:border-[#D9A92E] focus:outline-none transition-colors"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-2.5 p-0.5 text-[#8F877C] hover:text-[#D9A92E] transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
